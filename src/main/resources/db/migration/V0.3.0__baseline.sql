@@ -26,7 +26,7 @@ CREATE TABLE recipes (
 CREATE TABLE recipe_lists (
     id           VARCHAR(36)  NOT NULL,
     name         VARCHAR(255) NOT NULL,
-    created      DATETIME     NOT NULL,
+    created      TIMESTAMP    NOT NULL,
     household_id VARCHAR(36)  NOT NULL,
     PRIMARY KEY (id),
     CONSTRAINT fk_recipe_lists_household FOREIGN KEY (household_id) REFERENCES households (id)
