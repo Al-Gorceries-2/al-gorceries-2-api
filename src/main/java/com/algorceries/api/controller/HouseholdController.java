@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import com.algorceries.api.dto.HouseholdCreateDto;
@@ -71,7 +72,8 @@ public class HouseholdController {
 
     @PostMapping
     public ResponseEntity<HouseholdViewDto> createHousehold(
-        @RequestBody @Valid HouseholdCreateDto householdCreateDto, @AuthenticationPrincipal JwtUserDetails user
+        @RequestBody
+        @Valid HouseholdCreateDto householdCreateDto, @AuthenticationPrincipal JwtUserDetails user
     ) {
         if (user.getHouseholdId() != null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
@@ -110,19 +112,27 @@ public class HouseholdController {
 
     @GetMapping("/{id}/recipes")
     public ResponseEntity<List<RecipeViewDto>> getRecipes(
-        @PathVariable("id") String id, @AuthenticationPrincipal JwtUserDetails user
+        @PathVariable("id") String id, @RequestParam(
+            name = "shuffle",
+            defaultValue = "false"
+        ) boolean shuffle, @AuthenticationPrincipal JwtUserDetails user
     ) {
         if (!id.equals(user.getHouseholdId())) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
 
-        return ResponseEntity
-            .ok(recipeService.findAllByHouseholdId(id).stream().map(recipeMapper::entityToViewDto).toList());
+        return ResponseEntity.ok(
+            io.vavr.collection.List.ofAll(recipeService.findAllByHouseholdId(id))
+                .map(recipeMapper::entityToViewDto)
+                .transform(list -> shuffle ? list.shuffle() : list)
+                .toJavaList()
+        );
     }
 
     @PostMapping("{id}/recipes")
     public ResponseEntity<RecipeViewDto> createRecipe(
-        @RequestBody @Valid RecipeCreateDto recipeCreateDto, @PathVariable("id") String id,
+        @RequestBody
+        @Valid RecipeCreateDto recipeCreateDto, @PathVariable("id") String id,
         @AuthenticationPrincipal JwtUserDetails user
     ) {
         if (!id.equals(user.getHouseholdId())) {
@@ -157,7 +167,8 @@ public class HouseholdController {
 
     @PostMapping("/{id}/recipeLists")
     public ResponseEntity<RecipeListViewDto> createRecipeList(
-        @RequestBody @Valid RecipeListCreateDto recipeListCreateDto, @PathVariable("id") String id,
+        @RequestBody
+        @Valid RecipeListCreateDto recipeListCreateDto, @PathVariable("id") String id,
         @AuthenticationPrincipal JwtUserDetails user
     ) {
         if (!id.equals(user.getHouseholdId())) {
@@ -174,8 +185,8 @@ public class HouseholdController {
 
     @PatchMapping("/{id}/recipeLists/{recipeListId}")
     public ResponseEntity<RecipeListViewDto> updateRecipeList(
-        @PathVariable("id") String id, @PathVariable("recipeListId") String recipeListId,
-        @RequestBody @Valid RecipeListPatchDto recipeListPatchDto, @AuthenticationPrincipal JwtUserDetails user
+        @PathVariable("id") String id, @PathVariable("recipeListId") String recipeListId, @RequestBody
+        @Valid RecipeListPatchDto recipeListPatchDto, @AuthenticationPrincipal JwtUserDetails user
     ) {
         if (!id.equals(user.getHouseholdId())) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
